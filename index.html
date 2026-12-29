@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>Admin Cytoprima — Pengelolaan Karyawan & Rekap</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #f3f6fa;
+      --bg-surface: #ffffff;
+      --bg-subtle: #eef3f8;
+      --ink-primary: #0f172a;
+      --ink-secondary: #475569;
+      --ink-muted: #64748b;
+      --cito-blue: #1d96d6;
+      --cito-blue-dark: #1273a8;
+      --cito-blue-soft: #e6f4fc;
+      --danger-bg: #fef2f2;
+      --danger-ink: #b91c1c;
+      --warn-bg: #fffbeb;
+      --warn-ink: #92400e;
+      --ok-bg: #e8f7ee;
+      --ok-ink: #156534;
+      --border-line: #dce3ec;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-soft: 0 6px 24px rgba(15, 23, 42, 0.05);
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--ink-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      padding-bottom: calc(28px + var(--safe-bottom));
+    }
+
+    @keyframes popIn { 0% { opacity: 0; transform: scale(0.8) rotate(-12deg); } 100% { opacity: 1; transform: scale(1) rotate(0deg); } }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    #splash-admin {
+      position: fixed; inset: 0; z-index: 9999; background: #ffffff;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px; transition: opacity 0.4s var(--ease-out), visibility 0.4s var(--ease-out);
+    }
+    #splash-admin.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border-line);
+      padding-top: var(--safe-top); padding-left: var(--safe-left); padding-right: var(--safe-right);
+    }
+    .topbar-inner { max-width: 1120px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand strong { display: block; font-size: 0.98rem; letter-spacing: 0.05em; }
+    .brand span { display: block; font-size: 0.74rem; color: var(--ink-muted); }
+
+    .shell { width: 100%; max-width: 1120px; margin: 0 auto; padding: 16px; animation: slideUp 0.4s var(--ease-out); }
+
+    .notif-stack { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .notif-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: #ffffff; border: 1px solid #bae6fd; border-left: 4px solid var(--cito-blue);
+      border-radius: var(--radius-md); padding: 10px 14px; font-size: 0.84rem;
+      box-shadow: var(--shadow-soft); animation: slideUp 0.25s var(--ease-out);
+      transition: opacity 0.35s var(--ease-out), transform 0.35s var(--ease-out);
+    }
+    .notif-item.fade-out { opacity: 0; transform: translateY(-6px); }
+
+    .card { background: var(--bg-surface); border: 1px solid var(--border-line); border-radius: var(--radius-lg); padding: 18px; box-shadow: var(--shadow-soft); margin-bottom: 16px; }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border-line); }
+    .card-title { font-size: 1rem; font-weight: 700; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; }
+    .field { margin-bottom: 13px; }
+    label { display: block; font-size: 0.83rem; font-weight: 600; color: var(--ink-secondary); margin-bottom: 6px; }
+
+    input[type="text"], input[type="password"], input[type="time"], input[type="date"], select {
+      width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--border-line);
+      border-radius: var(--radius-md); font-family: inherit; font-size: 16px; color: var(--ink-primary); background: #ffffff;
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 44px; padding: 10px 16px; border-radius: var(--radius-md);
+      font-family: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+      border: 1px solid transparent; transition: transform 0.12s, background-color 0.2s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--cito-blue); color: #ffffff; }
+    .btn-primary:hover:not(:disabled) { background: var(--cito-blue-dark); }
+    .btn-outline { background: #ffffff; color: var(--ink-primary); border-color: var(--border-line); }
+    .btn-outline:hover:not(:disabled) { background: var(--bg-subtle); }
+    .btn-danger { background: #dc2626; color: #ffffff; border-color: #b91c1c; }
+    .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+    .btn-sm { min-height: 36px; padding: 6px 11px; font-size: 0.8rem; }
+
+    .badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; white-space: nowrap; }
+    .badge-blue { background: var(--cito-blue-soft); color: var(--cito-blue-dark); }
+    .badge-slate { background: var(--bg-subtle); color: var(--ink-secondary); }
+    .badge-ok { background: var(--ok-bg); color: var(--ok-ink); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn-ink); }
+    .badge-late { background: var(--danger-bg); color: var(--danger-ink); }
+
+    .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 14px; }
+    .tab-btn { flex: 0 0 auto; min-height: 40px; padding: 8px 14px; border-radius: var(--radius-md); border: 1px solid var(--border-line); background: #ffffff; color: var(--ink-secondary); font-weight: 600; font-size: 0.84rem; cursor: pointer; white-space: nowrap; }
+    .tab-btn.active { background: var(--cito-blue); color: #ffffff; border-color: var(--cito-blue); }
+
+    .manual-role-bar { padding: 12px; border: 1px solid var(--border-line); border-radius: var(--radius-md); background: #f9fbfe; margin-top: 8px; }
+    .role-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .role-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px 3px 10px; border-radius: 999px; border: 1px solid var(--border-line); background: #ffffff; color: var(--ink-primary); font-size: 0.76rem; font-weight: 600; }
+    .role-chip-btn { background: none; border: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; padding: 0; }
+    .role-chip-del { width: 18px; height: 18px; border-radius: 999px; border: none; background: var(--danger-bg); color: var(--danger-ink); font-size: 0.78rem; font-weight: 700; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .role-chip-del:hover { background: #dc2626; color: #ffffff; }
+
+    .table-scroll { width: 100%; overflow-x: auto; border: 1px solid var(--border-line); border-radius: var(--radius-md); background: #ffffff; }
+    table { width: 100%; min-width: 780px; border-collapse: collapse; font-size: 0.83rem; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border-line); vertical-align: middle; }
+    th { background: var(--bg-subtle); color: var(--ink-secondary); font-weight: 700; white-space: nowrap; }
+    .thumb { width: 46px; height: 34px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border-line); }
+    .action-group { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+    .toast {
+      position: fixed; bottom: calc(16px + var(--safe-bottom)); left: 50%; transform: translateX(-50%) translateY(12px);
+      max-width: calc(100vw - 28px); z-index: 12000; background: var(--ink-primary); color: #ffffff;
+      padding: 10px 16px; border-radius: var(--radius-md); font-size: 0.84rem; text-align: center;
+      opacity: 0; pointer-events: none; transition: all 0.25s var(--ease-out);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <div id="splash-admin">
+    <div id="splash-logo-box" style="animation: popIn 0.75s var(--ease-out) forwards;"></div>
+    <div style="margin-top:12px; font-weight:700; letter-spacing:0.06em;">CYTOPRIMA • ADMIN</div>
+    <p style="font-size:0.85rem; color:var(--ink-secondary); margin-top:4px;">Panel Pengelolaan Karyawan & Rekap Kehadiran</p>
+    <button type="button" class="btn btn-outline btn-sm" id="btn-skip-splash" style="margin-top:16px;">Masuk</button>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div id="header-logo-box"></div>
+        <div>
+          <strong>CYTOPRIMA</strong>
+          <span>Aplikasi Khusus Admin</span>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <span class="badge badge-blue" id="wib-clock-badge">--:--:-- WIB</span>
+        <span class="badge badge-ok" id="auto-sync-badge">Otomatis Aktif</span>
+        <button type="button" class="btn btn-outline btn-sm hidden" id="btn-admin-logout">Keluar Admin</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="notif-stack" id="notif-stack"></div>
+
+    <section id="admin-auth-section" class="card">
+      <div class="card-head">
+        <h1 class="card-title">Panel Masuk Khusus Admin Cytoprima</h1>
+        <span class="badge badge-blue">Khusus Admin</span>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary btn-sm" id="tab-mode-login">Masuk Admin</button>
+        <button type="button" class="btn btn-outline btn-sm" id="tab-mode-reg">Daftar sebagai Admin</button>
+      </div>
+
+      <form id="form-adm-in">
+        <div class="field">
+          <label for="adm-u">Username Admin</label>
+          <input type="text" id="adm-u" placeholder="Masukkan username admin" required>
+        </div>
+        <div class="field">
+          <label for="adm-p">Sandi Admin</label>
+          <input type="password" id="adm-p" placeholder="Masukkan sandi admin" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Masuk ke Situs Admin</button>
+      </form>
+
+      <form id="form-adm-reg" class="hidden">
+        <div class="field">
+          <label for="reg-name">Nama Admin / Penanggung Jawab</label>
+          <input type="text" id="reg-name" placeholder="Masukkan nama admin" required>
+        </div>
+        <div class="field">
+          <label for="reg-u">Username Admin</label>
+          <input type="text" id="reg-u" placeholder="Masukkan username admin" required>
+        </div>
+        <div class="field">
+          <label for="reg-p">Buat Sandi Admin</label>
+          <input type="password" id="reg-p" placeholder="Buat sandi admin" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Daftar & Setujui Sandi Admin</button>
+      </form>
+    </section>
+
+    <section id="admin-main-section" class="hidden">
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-view="karyawan">1. Data Karyawan & Jam Pulang</button>
+        <button type="button" class="tab-btn" data-view="rekap">2. Rekap Kehadiran</button>
+        <button type="button" class="tab-btn" data-view="reset-sandi">3. Persetujuan Sandi <span class="badge badge-warn" id="badge-reset-count" style="margin-left:4px;">0</span></button>
+        <button type="button" class="tab-btn" data-view="kelola-admin">4. Kelola Akses Admin</button>
+      </div>
+
+      <div id="view-karyawan" class="card">
+        <div class="card-head">
+          <h2 class="card-title">Input Karyawan, Posisi/Jabatan & Jam Masuk / Pulang</h2>
+          <span class="badge badge-blue">Zona Waktu: Jakarta WIB</span>
+        </div>
+
+        <form id="form-add-emp">
+          <div class="grid-2">
+            <div>
+              <div class="field">
+                <label for="k-nama">Nama Karyawan</label>
+                <input type="text" id="k-nama" placeholder="Nama lengkap karyawan" required>
+              </div>
+              <div class="grid-2" style="gap:10px;">
+                <div class="field">
+                  <label for="k-masuk">Jam Masuk (WIB)</label>
+                  <input type="time" id="k-masuk" value="08:00" required>
+                </div>
+                <div class="field">
+                  <label for="k-pulang">Jam Bisa Pulang (WIB)</label>
+                  <input type="time" id="k-pulang" value="16:00" required>
+                </div>
+              </div>
+              <div class="manual-role-bar">
+                <label for="k-jabatan-manual" style="margin-bottom:4px;">Posisi / Jabatan Karyawan (Ketik Manual & Simpan)</label>
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <input type="text" id="k-jabatan-manual" placeholder="Contoh: Kasir, Analis, Admin..." style="flex:1; min-height:40px;">
+                  <button type="button" class="btn btn-outline btn-sm" id="btn-simpan-jabatan">Simpan Posisi</button>
+                </div>
+                <div class="role-chips" id="daftar-posisi-tersimpan"></div>
+              </div>
+            </div>
+            <div>
+              <div class="field">
+                <label for="k-user">Username Karyawan</label>
+                <input type="text" id="k-user" placeholder="Username masuk karyawan" required>
+              </div>
+              <div class="field">
+                <label for="k-pass">Sandi Khusus Karyawan</label>
+                <input type="text" id="k-pass" placeholder="Buat sandi khusus karyawan" required>
+              </div>
+              <div class="field">
+                <label>Verifikasi Foto Wajah Karyawan</label>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-outline btn-sm" id="btn-snap-wajah">Jepret Wajah</button>
+                  <span class="badge badge-slate" id="wajah-badge">Belum Diambil</span>
+                </div>
+                <div id="wajah-preview" style="margin-top:8px;"></div>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+            <button type="submit" class="btn btn-primary">Simpan Karyawan & Sandi</button>
+          </div>
+        </form>
+
+        <div style="margin-top:22px;">
+          <h3 style="font-size:0.95rem; font-weight:700; margin-bottom:10px;">Daftar Karyawan & Aturan Jam Pulang</h3>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Foto</th><th>Nama</th><th>Posisi / Jabatan</th><th>Jam Masuk</th><th>Jam Bisa Pulang</th><th>Username & Sandi</th><th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-karyawan"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="view-rekap" class="card hidden">
+        <div class="card-head">
+          <h2 class="card-title">Rekap Kehadiran Karyawan (Evaluasi WIB)</h2>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-csv">Unduh CSV</button>
+        </div>
+        <div class="grid-2" style="margin-bottom:14px;">
+          <div class="field" style="margin:0;"><label for="f-tgl">Filter Tanggal</label><input type="date" id="f-tgl"></div>
+          <div class="field" style="margin:0;"><label for="f-shift">Filter Posisi / Jabatan</label><select id="f-shift"><option value="ALL">Semua Posisi / Jabatan</option></select></div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Tanggal</th><th>Jam WIB</th><th>Nama & Jabatan</th><th>Kategori Otomatis</th><th>Foto</th><th>QR</th><th>Status</th><th>Keterangan</th><th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-rekap"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="view-reset-sandi" class="card hidden">
+        <div class="card-head">
+          <h2 class="card-title">Persetujuan Ubah Sandi Karyawan</h2>
+          <span class="badge badge-warn">Tenggang 2 Hari (48 Jam)</span>
+        </div>
+        <p style="font-size:0.83rem; color:var(--ink-secondary); margin-bottom:12px;">
+          Percobaan masuk salah 3 kali memunculkan status <strong>Gagal</strong>, badge <strong>Nonaktif</strong> sementara (otomatis hilang setelah jeda singkat), dan tombol <strong>Hapus</strong> merah di Aksi Admin.
+        </p>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Karyawan</th><th>Sandi Lama</th><th>Sandi Baru</th><th>Status</th><th>Batas Waktu (WIB)</th><th>Aksi Admin</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-reset-sandi"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="view-kelola-admin" class="card hidden">
+        <div class="card-head">
+          <h2 class="card-title">Kelola Akses Admin</h2>
+          <span class="badge badge-blue">Kontrol Akses</span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Nama Admin</th><th>Username Admin</th><th>Status</th><th>Aksi</th></tr></thead>
+            <tbody id="tbody-admins"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    function logoSvg(size = 40) {
+      return `<svg width="${size}" height="${size}" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M84 26A42 42 0 1 0 84 94" stroke="#64748b" stroke-width="10" stroke-linecap="round"/><circle cx="84" cy="26" r="11" fill="#64748b"/><circle cx="84" cy="94" r="9.5" fill="#ffffff" stroke="#64748b" stroke-width="6.5"/><path d="M40 46C32 46 27 52 27 60C27 68 32 74 40 74C49 74 53 66 60 66C67 66 71 74 80 74C88 74 93 68 93 60C93 52 88 46 80 46C71 46 67 54 60 54C53 54 49 46 40 46Z" fill="#1d96d6"/></svg>`;
+    }
+    document.getElementById('splash-logo-box').innerHTML = logoSvg(78);
+    document.getElementById('header-logo-box').innerHTML = logoSvg(40);
+    const sp = document.getElementById('splash-admin');
+    function closeSp() { sp.classList.add('hide'); setTimeout(() => { sp.style.display = 'none'; }, 420); }
+    document.getElementById('btn-skip-splash').addEventListener('click', closeSp);
+    setTimeout(closeSp, 1600);
+
+    const KEY_ADMINS = 'cytoprima_admins_v3';
+    const KEY_EMPS = 'cytoprima_emps_v2';
+    const KEY_LOGS = 'cytoprima_logs_v2';
+    const KEY_ROLES = 'cytoprima_roles_v1';
+    const KEY_PWD_REQ = 'cytoprima_pwd_requests_v1';
+    const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('cytoprima_live_channel') : null;
+
+    function getJakartaNow() {
+      const now = new Date();
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+      }).formatToParts(now);
+      const map = Object.fromEntries(parts.filter(p => p.type !== 'literal').map(p => [p.type, p.value]));
+      const dateISO = `${map.year}-${map.month}-${map.day}`;
+      const hhmm = `${map.hour}:${map.minute}`;
+      const hhmmss = `${map.hour}:${map.minute}:${map.second}`;
+      const wibEpochMs = Date.parse(`${dateISO}T${hhmmss}+07:00`);
+      return { dateISO, hhmm, hhmmss, wibEpochMs };
+    }
+    setInterval(() => {
+      document.getElementById('wib-clock-badge').textContent = `${getJakartaNow().hhmmss} WIB`;
+      if (currentAdminUser) renderResetRequests();
+    }, 1000);
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    function showTransientNotif(title, message) {
+      const stack = document.getElementById('notif-stack');
+      const el = document.createElement('div');
+      el.className = 'notif-item';
+      el.innerHTML = `<div><strong>${title}</strong><div style="color:var(--ink-secondary);">${message}</div></div><span class="badge badge-blue">${getJakartaNow().hhmmss} WIB</span>`;
+      stack.prepend(el);
+      showToast(`${title}: ${message}`);
+      setTimeout(() => {
+        el.classList.add('fade-out');
+        setTimeout(() => el.remove(), 380);
+      }, 5000);
+    }
+
+    function getAdmins() {
+      const r = localStorage.getItem(KEY_ADMINS);
+      if (r) return JSON.parse(r);
+      const d = [{ name: 'Admin Utama', username: 'admin', password: 'cito2026', approved: true }];
+      localStorage.setItem(KEY_ADMINS, JSON.stringify(d)); return d;
+    }
+    function saveAdmins(v) { localStorage.setItem(KEY_ADMINS, JSON.stringify(v)); broadcast('admins'); }
+    function getRoles() { return JSON.parse(localStorage.getItem(KEY_ROLES) || '[]'); }
+    function saveRoles(v) { localStorage.setItem(KEY_ROLES, JSON.stringify(v)); broadcast('roles'); }
+    function getEmps() { return JSON.parse(localStorage.getItem(KEY_EMPS) || '[]'); }
+    function saveEmps(v) { localStorage.setItem(KEY_EMPS, JSON.stringify(v)); broadcast('emps'); }
+    function getLogs() { return JSON.parse(localStorage.getItem(KEY_LOGS) || '[]'); }
+    function saveLogs(v) { localStorage.setItem(KEY_LOGS, JSON.stringify(v)); broadcast('logs'); }
+    function getPwdRequests() { return JSON.parse(localStorage.getItem(KEY_PWD_REQ) || '[]'); }
+    function savePwdRequests(v) { localStorage.setItem(KEY_PWD_REQ, JSON.stringify(v)); broadcast('pwd_req'); }
+    function broadcast(type, data = null) { if (channel) { try { channel.postMessage({ type, data }); } catch {} } }
+
+    let currentAdminUser = '';
+    const mLogin = document.getElementById('tab-mode-login');
+    const mReg = document.getElementById('tab-mode-reg');
+    const fIn = document.getElementById('form-adm-in');
+    const fReg = document.getElementById('form-adm-reg');
+
+    mLogin.onclick = () => { mLogin.classList.replace('btn-outline', 'btn-primary'); mReg.classList.replace('btn-primary', 'btn-outline'); fIn.classList.remove('hidden'); fReg.classList.add('hidden'); };
+    mReg.onclick = () => { mReg.classList.replace('btn-outline', 'btn-primary'); mLogin.classList.replace('btn-primary', 'btn-outline'); fReg.classList.remove('hidden'); fIn.classList.add('hidden'); };
+
+    fReg.onsubmit = (e) => {
+      e.preventDefault();
+      const name = document.getElementById('reg-name').value.trim();
+      const username = document.getElementById('reg-u').value.trim();
+      const password = document.getElementById('reg-p').value;
+      const list = getAdmins();
+      if (list.some(x => x.username.toLowerCase() === username.toLowerCase())) { showToast('Username admin sudah terdaftar.'); mLogin.click(); return; }
+      list.push({ name, username, password, approved: true }); saveAdmins(list); fReg.reset();
+      showToast(`Selamat datang, ${name}! Silakan masuk.`); mLogin.click();
+    };
+
+    fIn.onsubmit = (e) => {
+      e.preventDefault();
+      const u = document.getElementById('adm-u').value.trim();
+      const p = document.getElementById('adm-p').value;
+      const list = getAdmins();
+      const ok = list.find(x => x.username === u && x.password === p && x.approved);
+      if (!ok) { showToast('Username atau sandi admin tidak valid.'); return; }
+      currentAdminUser = ok.username;
+      document.getElementById('admin-auth-section').classList.add('hidden');
+      document.getElementById('admin-main-section').classList.remove('hidden');
+      document.getElementById('btn-admin-logout').classList.remove('hidden');
+      refreshAllViews();
+      showToast(`Halo ${ok.name}, selamat datang di Cytoprima.`);
+    };
+
+    document.getElementById('btn-admin-logout').onclick = () => {
+      currentAdminUser = '';
+      document.getElementById('admin-main-section').classList.add('hidden');
+      document.getElementById('admin-auth-section').classList.remove('hidden');
+      document.getElementById('btn-admin-logout').classList.add('hidden');
+      document.getElementById('notif-stack').innerHTML = '';
+    };
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const v = btn.dataset.view;
+        ['karyawan', 'rekap', 'reset-sandi', 'kelola-admin'].forEach(id => {
+          document.getElementById('view-' + id).classList.toggle('hidden', v !== id);
+        });
+        refreshAllViews();
+      };
+    });
+
+    const manualRoleInput = document.getElementById('k-jabatan-manual');
+    function addManualRole() {
+      const val = manualRoleInput.value.trim(); if (!val) return;
+      const roles = getRoles(); if (!roles.some(r => r.toLowerCase() === val.toLowerCase())) { roles.push(val); saveRoles(roles); }
+      renderRoleChips(); syncRoleFilter(); showToast(`Posisi "${val}" tersimpan.`);
+    }
+    document.getElementById('btn-simpan-jabatan').onclick = addManualRole;
+    window.deleteRole = (roleName) => {
+      const roles = getRoles().filter(r => r !== roleName);
+      saveRoles(roles);
+      if (manualRoleInput.value.trim() === roleName) manualRoleInput.value = '';
+      renderRoleChips(); syncRoleFilter();
+      showToast(`Posisi "${roleName}" dihapus.`);
+    };
+    function renderRoleChips() {
+      const roles = getRoles();
+      document.getElementById('daftar-posisi-tersimpan').innerHTML = roles.length
+        ? roles.map(r => {
+            const safe = r.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+            return `<span class="role-chip"><button type="button" class="role-chip-btn" onclick="document.getElementById('k-jabatan-manual').value='${safe}'">${r}</button><button type="button" class="role-chip-del" onclick="deleteRole('${safe}')" title="Hapus posisi" aria-label="Hapus posisi ${r}">×</button></span>`;
+          }).join('')
+        : '<span style="font-size:0.75rem; color:var(--ink-muted);">Belum ada posisi tersimpan.</span>';
+    }
+    function syncRoleFilter() {
+      const sel = document.getElementById('f-shift'); const cur = sel.value;
+      const all = Array.from(new Set([...getRoles(), ...getEmps().map(e => e.category).filter(Boolean)]));
+      sel.innerHTML = '<option value="ALL">Semua Posisi / Jabatan</option>' + all.map(r => `<option value="${r}">${r}</option>`).join('');
+      if (all.includes(cur)) sel.value = cur;
+    }
+
+    let snapFace = '';
+    document.getElementById('btn-snap-wajah').onclick = async () => {
+      try {
+        const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+        const v = document.createElement('video'); v.autoplay = true; v.playsInline = true; v.srcObject = s;
+        v.style.width = '100%'; v.style.maxHeight = '160px'; v.style.borderRadius = '8px';
+        const wrap = document.getElementById('wajah-preview'); wrap.innerHTML = ''; wrap.appendChild(v);
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-primary btn-sm'; b.textContent = 'Ambil Foto';
+        b.onclick = () => {
+          const c = document.createElement('canvas'); c.width = v.videoWidth || 240; c.height = v.videoHeight || 180;
+          c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); snapFace = c.toDataURL('image/jpeg', 0.8);
+          s.getTracks().forEach(tr => tr.stop());
+          wrap.innerHTML = `<img src="${snapFace}" class="thumb" style="width:64px;height:48px;" alt="Wajah">`;
+          document.getElementById('wajah-badge').textContent = 'Terambil';
+          document.getElementById('wajah-badge').className = 'badge badge-ok';
+        };
+        wrap.appendChild(b);
+      } catch { showToast('Kamera tidak tersedia/diizinkan.'); }
+    };
+
+    document.getElementById('form-add-emp').onsubmit = (e) => {
+      e.preventDefault();
+      const name = document.getElementById('k-nama').value.trim();
+      const category = manualRoleInput.value.trim();
+      const jamMasuk = document.getElementById('k-masuk').value;
+      const jamPulang = document.getElementById('k-pulang').value;
+      const username = document.getElementById('k-user').value.trim();
+      const password = document.getElementById('k-pass').value;
+      if (!category) { showToast('Isi posisi/jabatan terlebih dahulu.'); return; }
+      const list = getEmps();
+      if (list.some(x => x.username === username)) { showToast('Username karyawan sudah dipakai.'); return; }
+      list.push({ id: 'K-' + String(Date.now()).slice(-4), name, category, jamMasuk, jamPulang, username, password, photo: snapFace });
+      saveEmps(list); e.target.reset(); snapFace = '';
+      document.getElementById('wajah-preview').innerHTML = '';
+      document.getElementById('wajah-badge').textContent = 'Belum Diambil';
+      document.getElementById('wajah-badge').className = 'badge badge-slate';
+      renderEmpList(); syncRoleFilter(); showToast(`Karyawan ${name} tersimpan.`);
+    };
+
+    window.deleteEmployee = (id) => {
+      const list = getEmps(); const t = list.find(x => x.id === id);
+      if (!t || !confirm(`Hapus data karyawan "${t.name}"?`)) return;
+      saveEmps(list.filter(x => x.id !== id)); renderEmpList();
+    };
+
+    function renderEmpList() {
+      const list = getEmps(); const reqs = getPwdRequests();
+      document.getElementById('tbody-karyawan').innerHTML = list.length ? list.map(k => {
+        const pr = reqs.find(r => r.username === k.username && r.status === 'pending');
+        const passCell = pr
+          ? `<code>${k.username}</code> / <span class="badge badge-warn">Sandi terganti</span><div style="font-size:0.74rem; color:var(--warn-ink);">Baru: <code>${pr.newPassword}</code></div>`
+          : `<code>${k.username}</code> / <code>${k.password}</code>`;
+        return `<tr><td>${k.photo ? `<img src="${k.photo}" class="thumb" alt="${k.name}">` : '<span class="badge badge-slate">Ref</span>'}</td><td><strong>${k.name}</strong></td><td><span class="badge badge-blue">${k.category}</span></td><td>${k.jamMasuk} WIB</td><td><strong>${k.jamPulang} WIB</strong></td><td>${passCell}</td><td><button type="button" class="btn btn-danger btn-sm" onclick="deleteEmployee('${k.id}')">Hapus</button></td></tr>`;
+      }).join('') : '<tr><td colspan="7" style="text-align:center; color:var(--ink-muted);">Belum ada data karyawan.</td></tr>';
+    }
+
+    function recordFailedAttempt3x(payload) {
+      const username = (payload && payload.username || '').trim();
+      if (!username) return;
+      const emps = getEmps();
+      const emp = emps.find(e => e.username === username);
+      const now = Date.now();
+      const reqs = getPwdRequests();
+      const existing = reqs.find(r => r.username === username);
+
+      if (existing) {
+        existing.status = 'failed';
+        existing.failedAttempts = Number(payload.attempts || 3);
+        existing.failExpiresAt = now + 90 * 1000;
+        existing.failedAt = now;
+      } else {
+        reqs.unshift({
+          id: 'FAIL-' + now,
+          username,
+          empName: emp ? emp.name : username,
+          oldPassword: emp ? emp.password : '-',
+          newPassword: '-',
+          status: 'failed',
+          failedAttempts: Number(payload.attempts || 3),
+          failExpiresAt: now + 90 * 1000,
+          requestedAt: now,
+          deadlineMs: now + 2 * 24 * 60 * 60 * 1000
+        });
+      }
+      savePwdRequests(reqs);
+      showTransientNotif('Gagal Masuk (3x)', `Sandi @${username} berubah menjadi Gagal.`);
+    }
+
+    function renderResetRequests() {
+      const reqs = getPwdRequests();
+      const emps = getEmps();
+      document.getElementById('badge-reset-count').textContent = String(reqs.filter(r => r.status === 'pending').length);
+      const nowMs = Date.now();
+      const wibNowMs = getJakartaNow().wibEpochMs;
+
+      const latestApprovedByUser = {};
+      reqs.forEach(r => {
+        const emp = emps.find(e => e.username === r.username);
+        const isCurrentActive = r.status === 'approved' && emp && emp.password === r.newPassword;
+        if (isCurrentActive && !latestApprovedByUser[r.username]) {
+          latestApprovedByUser[r.username] = r.id;
+        }
+      });
+
+      document.getElementById('tbody-reset-sandi').innerHTML = reqs.length ? reqs.map(r => {
+        const isFailed = r.status === 'failed';
+        const isTempInactive = isFailed && r.failExpiresAt && nowMs < r.failExpiresAt;
+        const isExpired = r.status === 'pending' && wibNowMs >= r.deadlineMs;
+        const isActiveLatest = latestApprovedByUser[r.username] === r.id;
+
+        const badge = isFailed
+          ? `<span class="badge badge-late">Gagal (3x)</span>${isTempInactive ? ' <span class="badge badge-warn">Nonaktif</span>' : ''}`
+          : r.status === 'approved'
+            ? (isActiveLatest ? '<span class="badge badge-ok">Disetujui • Aktif</span>' : '<span class="badge badge-slate">Disetujui (Lama)</span>')
+            : r.status === 'rejected'
+              ? '<span class="badge badge-late">Ditolak</span>'
+              : isExpired
+                ? '<span class="badge badge-late">Hari ke-3 (Terkunci)</span>'
+                : '<span class="badge badge-warn">Sandi terganti (Batas 2 hari)</span>';
+
+        const deadline = new Date(r.deadlineMs).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB';
+
+        let actionHtml = '';
+        if (isFailed) {
+          actionHtml = `
+            <div class="action-group">
+              <button type="button" class="btn btn-danger btn-sm" onclick="deletePwdHistory('${r.id}')">Hapus</button>
+            </div>
+          `;
+        } else if (r.status === 'pending') {
+          actionHtml = `
+            <div class="action-group">
+              <button type="button" class="btn btn-primary btn-sm" onclick="approvePwdRequest('${r.id}')">Setujui</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="rejectPwdRequest('${r.id}')">Tolak</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="deletePwdHistory('${r.id}')" title="Hapus">Hapus</button>
+            </div>
+          `;
+        } else if (isActiveLatest) {
+          actionHtml = `
+            <div class="action-group">
+              <span class="badge badge-slate">Sandi Aktif</span>
+              <button type="button" class="btn btn-danger btn-sm" onclick="deletePwdHistory('${r.id}')">Hapus</button>
+            </div>
+          `;
+        } else {
+          actionHtml = `
+            <div class="action-group">
+              <button type="button" class="btn btn-danger btn-sm" onclick="deletePwdHistory('${r.id}')">Hapus</button>
+            </div>
+          `;
+        }
+
+        return `
+          <tr>
+            <td><strong>${r.empName}</strong><br><code>${r.username}</code></td>
+            <td><code>${r.oldPassword}</code></td>
+            <td><code>${r.newPassword}</code></td>
+            <td>${badge}</td>
+            <td>${deadline}</td>
+            <td>${actionHtml}</td>
+          </tr>
+        `;
+      }).join('') : '<tr><td colspan="6" style="text-align:center; color:var(--ink-muted);">Belum ada permintaan lupa sandi.</td></tr>';
+    }
+
+    window.approvePwdRequest = (reqId) => {
+      const reqs = getPwdRequests(); const target = reqs.find(r => r.id === reqId); if (!target) return;
+      const emps = getEmps(); const emp = emps.find(e => e.username === target.username);
+      if (emp) { emp.password = target.newPassword; saveEmps(emps); }
+      target.status = 'approved'; target.approvedBy = currentAdminUser || 'admin'; savePwdRequests(reqs);
+      showTransientNotif('Sandi Disetujui', `Sandi baru karyawan @${target.username} telah diaktifkan.`);
+      renderEmpList(); renderResetRequests();
+    };
+
+    window.rejectPwdRequest = (reqId) => {
+      const reqs = getPwdRequests(); const target = reqs.find(r => r.id === reqId); if (!target) return;
+      target.status = 'rejected'; target.rejectedBy = currentAdminUser || 'admin'; savePwdRequests(reqs);
+      showTransientNotif('Ditolak', `Pengajuan sandi baru @${target.username} ditolak.`);
+      renderEmpList(); renderResetRequests();
+    };
+
+    window.deletePwdHistory = (reqId) => {
+      const reqs = getPwdRequests();
+      const target = reqs.find(r => r.id === reqId);
+      if (!target) return;
+      if (!confirm(`Hapus catatan sandi untuk @${target.username}?`)) return;
+      savePwdRequests(reqs.filter(r => r.id !== reqId));
+      renderResetRequests();
+      showToast('Catatan dihapus. Akses karyawan tetap ada.');
+    };
+
+    window.deleteAdminAccess = (u) => {
+      if (u === currentAdminUser) { showToast('Tidak bisa menghapus admin yang sedang aktif.'); return; }
+      const list = getAdmins(); if (list.length <= 1) return;
+      if (confirm(`Hapus akses admin "${u}"?`)) { saveAdmins(list.filter(a => a.username !== u)); renderAdminList(); }
+    };
+    function renderAdminList() {
+      document.getElementById('tbody-admins').innerHTML = getAdmins().map(a => `<tr><td><strong>${a.name}</strong></td><td><code>${a.username}</code></td><td><span class="badge badge-ok">Aktif</span></td><td><button type="button" class="btn btn-danger btn-sm" onclick="deleteAdminAccess('${a.username.replace(/'/g,"\\'")}')">Hapus Akses</button></td></tr>`).join('');
+    }
+
+    function getFilteredLogs() {
+      const tgl = document.getElementById('f-tgl').value;
+      const sh = document.getElementById('f-shift').value;
+      return getLogs().filter(r => (!tgl || r.dateISO === tgl) && (sh === 'ALL' || r.category === sh));
+    }
+
+    function csvCell(val) {
+      const s = String(val ?? '').replace(/"/g, '""');
+      return `"${s}"`;
+    }
+
+    function downloadRekapCsv() {
+      const rows = getFilteredLogs();
+      if (!rows.length) { showToast('Belum ada data rekap untuk diunduh.'); return; }
+      const headers = ['Tanggal', 'Jam WIB', 'Nama Karyawan', 'ID Karyawan', 'Posisi / Jabatan', 'Kategori Otomatis', 'Kode QR', 'Status', 'Keterangan'];
+      const lines = [headers.map(csvCell).join(';')];
+      rows.forEach(r => {
+        lines.push([
+          r.displayDate || r.dateISO || '-',
+          (r.hhmm || '-') + ' WIB',
+          r.empName || '-',
+          r.empId || '-',
+          r.category || '-',
+          r.autoCategory || 'WIB Otomatis',
+          r.qrCode || '-',
+          r.status || '-',
+          r.note || '-'
+        ].map(csvCell).join(';'));
+      });
+      const csvContent = '\uFEFF' + lines.join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const tglLabel = document.getElementById('f-tgl').value || getJakartaNow().dateISO;
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Rekap_Kehadiran_Cytoprima_${tglLabel}_${Date.now()}.csv`;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 300);
+      showToast(`CSV berhasil diunduh (${rows.length} baris).`);
+    }
+
+    document.getElementById('btn-csv').addEventListener('click', downloadRekapCsv);
+
+    function renderRekapList() {
+      const rows = getFilteredLogs();
+      document.getElementById('tbody-rekap').innerHTML = rows.length ? rows.map(r => `<tr><td>${r.displayDate}</td><td>${r.hhmm} WIB</td><td><strong>${r.empName}</strong><br><span style="font-size:0.75rem; color:var(--ink-muted);">${r.category}</span></td><td>${r.autoCategory || 'WIB Otomatis'}</td><td><img src="${r.photo}" class="thumb" alt="Foto"></td><td><code>${r.qrCode}</code></td><td><span class="badge ${r.status === 'Tepat Waktu' ? 'badge-ok' : 'badge-late'}">${r.status}</span></td><td>${r.note}</td><td><button type="button" class="btn btn-danger btn-sm" onclick="deleteLogItem('${r.id}')">Hapus</button></td></tr>`).join('') : '<tr><td colspan="9" style="text-align:center; color:var(--ink-muted);">Belum ada data presensi.</td></tr>';
+    }
+    window.deleteLogItem = (id) => { if (confirm('Hapus catatan ini?')) { saveLogs(getLogs().filter(r => r.id !== id)); renderRekapList(); } };
+    document.getElementById('f-tgl').onchange = renderRekapList;
+    document.getElementById('f-shift').onchange = renderRekapList;
+
+    function refreshAllViews() {
+      renderResetRequests();
+      if (!currentAdminUser) return;
+      renderRoleChips(); syncRoleFilter(); renderEmpList(); renderRekapList(); renderAdminList();
+    }
+
+    refreshAllViews();
+    window.addEventListener('storage', refreshAllViews);
+    if (channel) {
+      channel.onmessage = (ev) => {
+        const msg = ev.data;
+        if (!msg) return;
+        if (msg.type === 'login_failed_3x' && msg.data) {
+          recordFailedAttempt3x(msg.data);
+          refreshAllViews();
+        } else if (msg.type === 'pwd_reset_request' && msg.data) {
+          showTransientNotif('Sandi Terganti', `${msg.data.empName} (@${msg.data.username}) mengajukan sandi baru.`);
+          refreshAllViews();
+        } else if (msg.type === 'employee_login' && msg.data) {
+          showTransientNotif('Karyawan Masuk', `${msg.data.name} (@${msg.data.username}) masuk ke aplikasi karyawan.`);
+        } else {
+          refreshAllViews();
+        }
+      };
+    }
+  </script>
+</body>
+</html>
